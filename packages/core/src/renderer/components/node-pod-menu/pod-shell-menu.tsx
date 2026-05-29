@@ -10,6 +10,7 @@ import os from "os";
 import React from "react";
 import { v4 as uuidv4 } from "uuid";
 import { App } from "../../../extensions/common-api";
+import { Catalog } from "../../../extensions/renderer-api";
 import createTerminalTabInjectable from "../dock/terminal/create-terminal-tab.injectable";
 import sendCommandInjectable, { type SendCommand } from "../dock/terminal/send-command.injectable";
 import hideDetailsInjectable, { type HideDetails } from "../kube-detail-params/hide-details.injectable";
@@ -50,7 +51,11 @@ const NonInjectablePodShellMenu: React.FC<PodShellMenuProps & Dependencies> = (p
   const execShell = async (container: Container | EphemeralContainer) => {
     const containerName = container.name;
     const kubectlPath = App.Preferences.getKubectlPath() || "kubectl";
-    const commandParts = [kubectlPath, "exec", "-i", "-t", "-n", pod.getNs(), pod.getName()];
+    const cluster = Catalog.getActiveCluster();
+    const kubeconfigPath = cluster?.kubeConfigPath;
+
+    console.log(Catalog.getActiveCluster());
+    const commandParts = [kubectlPath, "--kubeconfig", "\"" + kubeconfigPath + "\"", "exec", "-i", "-t", "-n", pod.getNs(), pod.getName()];
 
     if (os.platform() !== "win32") {
       commandParts.unshift("exec");
