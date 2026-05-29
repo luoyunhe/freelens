@@ -48,6 +48,38 @@ const NonInjectablePodShellMenu: React.FC<PodShellMenuProps & Dependencies> = (p
   const containers = pod.getRunningContainersWithType();
   const statuses = pod.getContainerStatuses();
 
+  const execSshVm = async (container: Container | EphemeralContainer) => {
+    const cluster = Catalog.getActiveCluster();
+    const kubeconfigPath = cluster?.kubeConfigPath;
+
+    console.log(Catalog.getActiveCluster());
+    const commandParts = [
+            "ssh-vm",
+            "-kubeconfig",
+            "\"" + kubeconfigPath + "\"",
+            "-ns", pod.getNs(),
+            "-pod", pod.getName(),
+            "-exit-wait-sec", "3",
+            "-f",
+        ];
+
+    if (os.platform() !== "win32") {
+      commandParts.unshift("exec");
+    }
+
+    const shellId = uuidv4();
+
+    createTerminalTab({
+      title: `Pod: ${pod.getName()} (namespace: ${pod.getNs()})`,
+      id: shellId,
+    });
+
+    sendCommand(commandParts.join(" "), {
+      enter: true,
+      tabId: shellId,
+    }).then(hideDetails);
+  };
+
   const execShell = async (container: Container | EphemeralContainer) => {
     const containerName = container.name;
     const kubectlPath = App.Preferences.getKubectlPath() || "kubectl";
@@ -87,6 +119,7 @@ const NonInjectablePodShellMenu: React.FC<PodShellMenuProps & Dependencies> = (p
   };
 
   return (
+    <>
     <PodMenuItem
       svg="ssh"
       title="Shell"
@@ -96,6 +129,16 @@ const NonInjectablePodShellMenu: React.FC<PodShellMenuProps & Dependencies> = (p
       statuses={statuses}
       onMenuItemClick={execShell}
     />
+    <PodMenuItem
+      svg="ssh"
+      title="Shell"
+      tooltip="SSH Shell"
+      toolbar={toolbar}
+      containers={containers}
+      statuses={statuses}
+      onMenuItemClick={execSshVm}
+    />
+    </>
   );
 };
 
